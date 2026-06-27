@@ -1,65 +1,54 @@
 import os
-import asyncio
-from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 import urllib.request
 import json
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
-WEATHER_API = os.environ.get("48b3db5470c12b716203caf1a1040da8")
+WEATHER_API = os.environ.get("WEATHER_API")
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🌤️ Weather Bot mein swagat hai!\n\n"
-        "Kisi bhi shehar ka mausam jaanne ke liye\n"
-        "sirf shehar ka naam likho!\n\n"
-        "Example: Delhi\n"
-        "Example: Mumbai\n"
-        "Example: London"
+        "Shehar ka naam likho — mausam bataunga!\n\n"
+        "✅ Example: Delhi\n"
+        "✅ Example: Mumbai"
     )
 
-async def get_weather(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    city = update.message.text
-    
+async def weather(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    city = update.message.text.strip()
     try:
-        url = f"http://api.openweathermap.org/data/2.5/weather?q={city}&appid={WEATHER_API}&units=metric&lang=hi"
-        
-        with urllib.request.urlopen(url) as response:
-            data = json.loads(response.read())
-        
+        url = f"http://api.openweathermap.org/data/2.5/weather?q={city}&appid={WEATHER_API}&units=metric"
+        with urllib.request.urlopen(url) as r:
+            data = json.loads(r.read())
         temp = data['main']['temp']
-        feels_like = data['main']['feels_like']
+        feels = data['main']['feels_like']
         humidity = data['main']['humidity']
-        description = data['weather'][0]['description']
+        desc = data['weather'][0]['description']
         wind = data['wind']['speed']
-        
-        message = (
+        msg = (
             f"🌍 {city.upper()} का मौसम\n"
-            f"{'='*25}\n"
+            f"{'='*20}\n"
             f"🌡️ तापमान: {temp}°C\n"
-            f"🤔 महसूस होता है: {feels_like}°C\n"
+            f"🤔 महसूस: {feels}°C\n"
             f"💧 नमी: {humidity}%\n"
             f"🌬️ हवा: {wind} km/h\n"
-            f"☁️ स्थिति: {description}\n"
-            f"{'='*25}\n"
-            f"📍 सटीक जानकारी OpenWeather से"
+            f"☁️ स्थिति: {desc}\n"
+            f"{'='*20}"
         )
-        
-        await update.message.reply_text(message)
-        
-    except Exception as e:
+        await update.message.reply_text(msg)
+    except:
         await update.message.reply_text(
             f"❌ '{city}' नहीं मिला!\n"
-            "सही शहर का नाम लिखो\n"
-            "Example: Delhi, Mumbai, Jaipur"
+            "सही शहर का नाम लिखो"
         )
 
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, get_weather))
-    print("Weather Bot chalu hai! 🌤️")
-    app.run_polling()
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, weather))
+    print("🌤️ Weather Bot chalu hai!")
+    app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
     main()
